@@ -1,0 +1,51 @@
+name: Atualizar planilha CV CRM
+
+# Roda a cada 15 minutos (horario UTC) e tambem permite disparo manual
+# pelo botao "Run workflow" na aba Actions do GitHub.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+# Evita que dois ciclos rodem ao mesmo tempo se um atrasar.
+concurrency:
+  group: atualizar-planilha
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Baixar o codigo
+        uses: actions/checkout@v4
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Reconstituir credenciais do Google (a partir do Secret)
+        run: |
+          mkdir -p credentials
+          printf '%s' "$GOOGLE_SERVICE_ACCOUNT" > credentials/service-account.json
+        env:
+          GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+
+      - name: Atualizar a planilha
+        run: node src/index.js
+        env:
+          CVCRM_SUBDOMAIN: ${{ secrets.CVCRM_SUBDOMAIN }}
+          CVCRM_EMAIL: ${{ secrets.CVCRM_EMAIL }}
+          CVCRM_TOKEN: ${{ secrets.CVCRM_TOKEN }}
+          CVCRM_ENDPOINT: /unidades
+          CVCRM_PAGE_SIZE: '500'
+          GOOGLE_CREDENTIALS_PATH: ./credentials/service-account.json
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+          SHARE_WITH_EMAIL: ${{ secrets.CVCRM_EMAIL }}
+          CODIGOS_DISPONIVEIS: '1'
+          TIMEZONE: America/Sao_Paulo
