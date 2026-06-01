@@ -32,9 +32,9 @@ jobs:
       - name: Reconstituir credenciais do Google (a partir do Secret)
         run: |
           mkdir -p credentials
-          printf '%s' "$GOOGLE_SERVICE_ACCOUNT" > credentials/service-account.json
+          printf '%s' "$GOOGLE_SERVICE_ACCOUNT_B64" | base64 -d > credentials/service-account.json
         env:
-          GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          GOOGLE_SERVICE_ACCOUNT_B64: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_B64 }}
 
       - name: Atualizar a planilha
         run: node src/index.js
